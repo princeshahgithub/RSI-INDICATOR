@@ -89,6 +89,10 @@ python3 analyze.py --horizon 48 --premium-percent 0.4 --width-points 150 --cost-
 
 The earlier duplicated scripts were consolidated into this structure. The report roles map as follows: datapreprocessing, indicators, entry, and backtesting became `rsi_strategy.py`; the simple, run, trading, complete, demo, and explorer scripts became `analyze.py`; the GUI and turtle presentation modules remain as thin front ends over the shared core.
 
+## Historical replay demo
+
+`docs/index.html` is a static replay of the supplied 2019-2024 data: NIFTY close, RSI(35), RSI SMA(35), 67/33 thresholds, and all 102 signal markers, with play, scrub, speed, year filter, and a clickable signal list. It is a historical simulation only, not financial advice and not proof of profitability, and it shows the honest modeled result with its assumptions. Once GitHub Pages is enabled from the main branch docs folder, the demo will be live at https://princeshahgithub.github.io/RSI-INDICATOR/ . Regenerate its data with `python3 tools/generate_demo_data.py` and verify with `node tools/validate-demo.js`.
+
 ## Limitations
 
 - No real option chain, premium, IV, expiry, or broker data
