@@ -1,4 +1,3 @@
-// #4
 (function () {
   "use strict";
   var replayData = window.rsiReplayData;
