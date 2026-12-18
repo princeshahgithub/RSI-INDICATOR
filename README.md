@@ -45,38 +45,63 @@ Results on the supplied data with default assumptions:
 
 Under these stated assumptions the modeled result is negative. Changing the assumed credit, width, horizon, or costs changes the result, which is exactly why the assumptions are printed with every run.
 
-## Usage
+## Command cheat sheet
 
-Core analysis uses only the Python standard library. Charts need matplotlib.
-
-```bash
-python3 analyze.py analyze
-python3 analyze.py chart --output rsi_analysis.png
-python3 analyze.py signals --output signals.csv
-python3 -m unittest discover -s tests -v
-```
-
-Optional chart dependency:
+Run every command from the repository root. Core analysis uses only the Python standard library. Charts need matplotlib, installed with:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Presentation front ends from the report workflow:
+### Commands
+
+| Command | What it does |
+| --- | --- |
+| `python3 analyze.py analyze` | Print the analysis summary: candles, parameters, RSI range, signal counts, forward statistics, modeled result with assumptions, then the same result as JSON |
+| `python3 analyze.py chart --output rsi_analysis.png` | Write a three-panel PNG chart of price, RSI with SMA and thresholds, and modeled result. Needs matplotlib. Default output is `rsi_analysis.png` |
+| `python3 analyze.py signals --output signals.csv` | Write modeled trades to CSV. Default output is `signals.csv` |
+| `python3 gui_app.py` | Open the Tkinter GUI summary window. Needs a display |
+| `python3 turtle_visuals.py` | Draw modeled per-trade results as green and red turtle bars. Needs a display |
+| `python3 -m unittest discover -s tests -v` | Run the test suite |
+| `python3 analyze.py --help` | Show all options. Add `--help` after `chart` or `signals` for that command |
+
+### Parameters
+
+Options go before the command name, for example `python3 analyze.py --rsi-period 14 --overbought 70 --oversold 30 analyze`.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--data PATH` | `nifty_hourly_data.csv` | CSV with datetime,open,high,low,close columns and no header row |
+| `--rsi-period N` | 35 | Wilder RSI period |
+| `--sma-period N` | 35 | RSI simple moving average period |
+| `--overbought X` | 67 | Overbought threshold that arms a call spread signal |
+| `--oversold X` | 33 | Oversold threshold that arms a put spread signal |
+| `--horizon N` | 24 | Forward candles used for exit evaluation |
+| `--premium-percent X` | 0.25 | Modeled credit as percent of spot, capped below spread width |
+| `--width-points X` | 100 | Modeled spread width in index points |
+| `--cost-points X` | 2 | Modeled brokerage plus slippage in index points per trade |
+| `--lot-size N` | 75 | Modeled lot size |
+
+### How a trade triggers
+
+There is no command that places or triggers a live trade, and no broker connection. A modeled trade triggers only when the signal rule fires on the data:
+
+- RSI rises above 67, then later crosses below its SMA: SELL_CALL_SPREAD
+- RSI falls below 33, then later crosses above its SMA: SELL_PUT_SPREAD
+- A cross without a preceding extreme is not a signal
+- The modeled exit is evaluated after the horizon, 24 hourly candles by default, and only one modeled position is open at a time, so signals during an open modeled position are skipped in the modeled result
+
+### Find a specific trade
+
+Export the modeled trades, then filter the CSV by date or type:
 
 ```bash
-python3 gui_app.py
-python3 turtle_visuals.py
+python3 analyze.py signals --output signals.csv
+grep 2024-01 signals.csv
+grep SELL_PUT_SPREAD signals.csv
 ```
 
-Both need a display. The GUI runs the same shared analysis and can save the chart. The turtle view draws modeled per-trade results as bars.
-
-Useful options:
-
-```bash
-python3 analyze.py --rsi-period 14 --sma-period 14 --overbought 70 --oversold 30 analyze
-python3 analyze.py --horizon 48 --premium-percent 0.4 --width-points 150 --cost-points 3 analyze
-```
+Each row has signal_time, kind, spot, rsi, rsi_sma, exit_time, exit_spot, favorable_percent, modeled_points, and modeled_rupees. The file holds the 78 modeled trades after the no-overlap rule, not all 102 signals. To see every signal marker, use the replay demo signal list or the chart.
 
 ## Structure
 
