@@ -3,29 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RSI Indicator Historical Replay</title>
+<title>NIFTY RSI Trading Analysis GUI</title>
 <style>
-body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; }
-main { max-width: 1100px; margin: 0 auto; padding: 20px; }
-h1 { margin-bottom: 4px; }
-.notice { background: #1e293b; border-left: 4px solid #f59e0b; padding: 10px 14px; border-radius: 6px; }
-.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0; }
+body { font-family: "DejaVu Sans", Arial, sans-serif; margin: 0; background: #f0f0f0; color: #000000; }
+main { max-width: 1100px; margin: 0 auto; padding: 10px; }
+h1 { font-size: 20px; margin: 4px 0; }
+.notice { background: #ffffff; border: 1px solid #c8c8c8; padding: 8px 10px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; }
 button, select, input { font: inherit; }
-button { background: #2563eb; color: white; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
-select { padding: 7px; border-radius: 6px; }
+button { background: linear-gradient(#fdfdfd, #e6e6e6); color: #000000; border: 1px solid #adadad; border-radius: 2px; padding: 4px 12px; cursor: pointer; }
+button:hover { background: linear-gradient(#eef4fc, #d9e8f7); border-color: #7aa7d9; }
+select { padding: 3px; background: #ffffff; border: 1px solid #adadad; }
 input[type="range"] { flex: 1 1 260px; }
-canvas { width: 100%; height: auto; background: #020617; border: 1px solid #334155; border-radius: 8px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 14px; }
-.card { background: #1e293b; border-radius: 8px; padding: 14px; }
+canvas { width: 100%; height: auto; background: #ffffff; border: 1px solid #c8c8c8; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 10px; }
+.card { background: #ffffff; border: 1px solid #c8c8c8; padding: 10px 14px; }
 #signalList { max-height: 320px; overflow: auto; padding-left: 18px; }
-#signalList button { background: none; color: #93c5fd; padding: 2px 0; text-align: left; }
-.call { color: #f87171; }
-.put { color: #4ade80; }
+#signalList button { background: none; border: 0; color: #0000cc; padding: 2px 0; text-align: left; }
+#signalList button:hover { text-decoration: underline; }
+.call { color: #cc0000; }
+.put { color: #008000; }
 </style>
 </head>
 <body>
 <main>
-<h1>RSI Indicator Historical Replay</h1>
+<h1>NIFTY RSI Trading Analysis GUI</h1>
 <p>RSI(35) with RSI SMA(35) on hourly NIFTY candles, 2019-02-11 to 2024-12-31. Overbought threshold 67, oversold threshold 33.</p>
 <p class="notice">Historical simulation only. This is not financial advice, not a live feed, and not proof of profitability. The modeled result uses assumed credit and costs, not real option premiums.</p>
 <div class="controls">
@@ -35,7 +37,7 @@ canvas { width: 100%; height: auto; background: #020617; border: 1px solid #3341
 <input id="scrubRange" type="range" min="0" max="10174" value="10174" aria-label="Replay position">
 </div>
 <p id="statusLine">Loading replay data.</p>
-<canvas id="replayCanvas" width="1040" height="560" aria-label="NIFTY close price and RSI replay chart"></canvas>
+<canvas id="replayCanvas" width="1040" height="680" aria-label="NIFTY close price and RSI replay chart"></canvas>
 <div class="grid">
 <section class="card">
 <h2>Dataset and signals</h2>
@@ -58,7 +60,7 @@ canvas { width: 100%; height: auto; background: #020617; border: 1px solid #3341
 <p>JavaScript is disabled, so the interactive replay cannot run. Summary: 10,175 hourly NIFTY candles from 2019-02-11 to 2024-12-31, RSI(35) range 22.84 to 84.59, last RSI 43.83, 102 signals with 68 SELL_CALL_SPREAD and 34 SELL_PUT_SPREAD. Modeled net minus Rs 22,348.42 under the stated assumptions. Historical simulation only, not financial advice and not proof of profitability.</p>
 </noscript>
 </main>
-<script src="data.js?v=1"></script>
-<script src="replay.js?v=1"></script>
+<script src="data.js?v=2"></script>
+<script src="replay.js?v=2"></script>
 </body>
 </html>
