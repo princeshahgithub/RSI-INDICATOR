@@ -54,27 +54,122 @@
       signalList.appendChild(item);
     });
   }
-  function drawPanel(top, height, values, minValue, maxValue, color, start, end) {
-    var width = canvas.width - 70;
-    ctx.strokeStyle = "#334155";
-    ctx.strokeRect(50, top, width, height);
+  var plotLeft = 78;
+  var plotRight = 1020;
+  function plotX(index, start, end) {
+    return plotLeft + (plotRight - plotLeft) * (index - start) / Math.max(1, end - start);
+  }
+  function drawLine(values, top, height, minValue, maxValue, color, lineWidth, start, end) {
     ctx.beginPath();
     var started = false;
     for (var i = start; i <= end; i += 1) {
       var value = values[i];
       if (value === null || value === undefined) { started = false; continue; }
-      var x = 50 + width * (i - start) / Math.max(1, end - start);
+      var x = plotX(i, start, end);
       var y = top + height - height * (value - minValue) / (maxValue - minValue);
       if (!started) { ctx.moveTo(x, y); started = true; } else { ctx.lineTo(x, y); }
     }
     ctx.strokeStyle = color;
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = lineWidth;
     ctx.stroke();
+  }
+  function drawAxes(top, height, minValue, maxValue, ticks, yLabel, start, end) {
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.3)";
+    ctx.lineWidth = 0.6;
+    ticks.forEach(function (tick) {
+      var y = top + height - height * (tick - minValue) / (maxValue - minValue);
+      ctx.beginPath();
+      ctx.moveTo(plotLeft, y);
+      ctx.lineTo(plotRight, y);
+      ctx.stroke();
+      ctx.fillStyle = "#000000";
+      ctx.font = "11px 'DejaVu Sans', Arial, sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(String(Math.round(tick)), plotLeft - 6, y + 4);
+    });
+    for (var g = 0; g <= 6; g += 1) {
+      var gx = plotLeft + (plotRight - plotLeft) * g / 6;
+      ctx.beginPath();
+      ctx.moveTo(gx, top);
+      ctx.lineTo(gx, top + height);
+      ctx.stroke();
+      var gi = Math.round(start + (end - start) * g / 6);
+      ctx.save();
+      ctx.translate(gx, top + height + 8);
+      ctx.rotate(-Math.PI / 4);
+      ctx.fillStyle = "#000000";
+      ctx.font = "11px 'DejaVu Sans', Arial, sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(dateText(gi).slice(0, 7), 0, 0);
+      ctx.restore();
+    }
+    ctx.strokeStyle = "#000000";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(plotLeft, top, plotRight - plotLeft, height);
+    ctx.save();
+    ctx.translate(18, top + height / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = "#000000";
+    ctx.font = "13px 'DejaVu Sans', Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(yLabel, 0, 0);
+    ctx.restore();
+    ctx.textAlign = "left";
+  }
+  function drawTitle(text, y) {
+    ctx.fillStyle = "#000000";
+    ctx.font = "bold 16px 'DejaVu Sans', Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(text, canvas.width / 2, y);
+    ctx.textAlign = "left";
+  }
+  function drawLegend(x, y, entries) {
+    var rowHeight = 19;
+    var width = 196;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.fillRect(x, y, width, entries.length * rowHeight + 10);
+    ctx.strokeStyle = "#cccccc";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, width, entries.length * rowHeight + 10);
+    entries.forEach(function (entry, row) {
+      var cy = y + 15 + row * rowHeight;
+      if (entry.marker) {
+        drawMarker(x + 16, cy - 4, entry.color, entry.marker);
+      } else {
+        ctx.strokeStyle = entry.color;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash(entry.dashed ? [6, 4] : []);
+        ctx.beginPath();
+        ctx.moveTo(x + 8, cy - 4);
+        ctx.lineTo(x + 26, cy - 4);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.fillStyle = "#000000";
+      ctx.font = "12px 'DejaVu Sans', Arial, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(entry.label, x + 34, cy);
+    });
+  }
+  function drawMarker(x, y, color, direction) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    if (direction > 0) {
+      ctx.moveTo(x - 6, y - 6);
+      ctx.lineTo(x + 6, y - 6);
+      ctx.lineTo(x, y + 7);
+    } else {
+      ctx.moveTo(x - 6, y + 6);
+      ctx.lineTo(x + 6, y + 6);
+      ctx.lineTo(x, y - 7);
+    }
+    ctx.closePath();
+    ctx.fill();
   }
   function draw() {
     var end = Math.min(cursor, rangeEnd);
     var start = Math.max(rangeStart, end - viewWindow + 1);
-    ctx.fillStyle = "#020617";
+    ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     var minClose = Infinity;
     var maxClose = -Infinity;
@@ -83,35 +178,56 @@
       maxClose = Math.max(maxClose, replayData.close[i]);
     }
     var pad = Math.max(10, (maxClose - minClose) * 0.05);
-    ctx.fillStyle = "#e2e8f0";
-    ctx.font = "14px system-ui, sans-serif";
-    ctx.fillText("NIFTY close", 50, 22);
-    drawPanel(30, 230, replayData.close, minClose - pad, maxClose + pad, "#38bdf8", start, end);
-    ctx.fillStyle = "#e2e8f0";
-    ctx.fillText("RSI(35), SMA(35), thresholds 67 and 33", 50, 292);
-    drawPanel(300, 220, replayData.rsi, 0, 100, "#facc15", start, end);
-    drawPanel(300, 220, replayData.sma, 0, 100, "#c084fc", start, end);
-    [67, 33].forEach(function (level) {
-      var y = 300 + 220 - 220 * level / 100;
-      ctx.strokeStyle = level > 50 ? "#f87171" : "#4ade80";
-      ctx.setLineDash([6, 5]);
+    var priceMin = minClose - pad;
+    var priceMax = maxClose + pad;
+    var priceTicks = [];
+    for (var t = 0; t <= 4; t += 1) { priceTicks.push(priceMin + (priceMax - priceMin) * t / 4); }
+    drawTitle("NIFTY Price with RSI Trading Signals", 24);
+    drawAxes(36, 238, priceMin, priceMax, priceTicks, "Price (₹)", start, end);
+    drawLine(replayData.close, 36, 238, priceMin, priceMax, "blue", 1, start, end);
+    drawTitle("RSI Analysis with Trading Signals", 352);
+    drawAxes(364, 238, 0, 100, [0, 20, 40, 60, 80, 100], "RSI Value", start, end);
+    drawLine(replayData.rsi, 364, 238, 0, 100, "purple", 1.5, start, end);
+    drawLine(replayData.sma, 364, 238, 0, 100, "orange", 1.5, start, end);
+    [[67, "red", true], [33, "green", true], [50, "gray", false]].forEach(function (level) {
+      var y = 364 + 238 - 238 * level[0] / 100;
+      ctx.strokeStyle = level[1];
+      ctx.globalAlpha = level[2] ? 0.7 : 0.5;
+      ctx.setLineDash(level[2] ? [6, 4] : []);
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(50, y);
-      ctx.lineTo(canvas.width - 20, y);
+      ctx.moveTo(plotLeft, y);
+      ctx.lineTo(plotRight, y);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = "#e2e8f0";
-      ctx.fillText(String(level), 24, y + 4);
+      ctx.globalAlpha = 1;
     });
     replayData.signals.forEach(function (signal) {
       if (signal[0] < start || signal[0] > end) { return; }
-      var x = 50 + (canvas.width - 70) * (signal[0] - start) / Math.max(1, end - start);
-      var y = 300 + 220 - 220 * signal[2] / 100;
-      ctx.fillStyle = signal[1] > 0 ? "#f87171" : "#4ade80";
-      ctx.beginPath();
-      ctx.arc(x, y, 4, 0, Math.PI * 2);
-      ctx.fill();
+      var x = plotX(signal[0], start, end);
+      var color = signal[1] > 0 ? "red" : "green";
+      var priceY = 36 + 238 - 238 * (signal[4] - priceMin) / (priceMax - priceMin);
+      var rsiY = 364 + 238 - 238 * signal[2] / 100;
+      drawMarker(x, priceY, color, signal[1]);
+      drawMarker(x, rsiY, color, signal[1]);
     });
+    drawLegend(plotLeft + 8, 44, [
+      { label: "NIFTY Close", color: "blue" },
+      { label: "SELL CALL SPREAD", color: "red", marker: 1 },
+      { label: "SELL PUT SPREAD", color: "green", marker: -1 }
+    ]);
+    drawLegend(plotLeft + 8, 364 + 238 - 108, [
+      { label: "RSI", color: "purple" },
+      { label: "RSI SMA", color: "orange" },
+      { label: "Overbought (67)", color: "red", dashed: true },
+      { label: "Oversold (33)", color: "green", dashed: true },
+      { label: "Midline (50)", color: "gray" }
+    ]);
+    ctx.fillStyle = "#000000";
+    ctx.font = "13px 'DejaVu Sans', Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Date", canvas.width / 2, 668);
+    ctx.textAlign = "left";
     var rsiText = replayData.rsi[cursor] === null ? "not defined yet" : replayData.rsi[cursor].toFixed(2);
     var smaText = replayData.sma[cursor] === null ? "not defined yet" : replayData.sma[cursor].toFixed(2);
     var seen = replayData.signals.filter(function (signal) { return signal[0] <= cursor; }).length;

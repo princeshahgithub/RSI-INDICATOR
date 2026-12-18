@@ -35,8 +35,8 @@ data.signals.forEach((signal, index) => {
   check(Math.abs(data.close[signal[0]] - signal[4]) < 0.01, "signal close matches " + index);
 });
 const index = fs.readFileSync(path.join(root, "docs", "index.html"), "utf8");
-check(index.includes("data.js?v=1"), "versioned data asset");
-check(index.includes("replay.js?v=1"), "versioned replay asset");
+check(index.includes("data.js?v=2"), "versioned data asset");
+check(index.includes("replay.js?v=2"), "versioned replay asset");
 check(index.includes("Historical simulation only"), "historical label");
 check(index.includes("not proof of profitability"), "honesty label");
 check(index.includes("<noscript>"), "noscript fallback");
