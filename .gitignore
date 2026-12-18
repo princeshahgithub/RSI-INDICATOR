@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+signals.csv
+rsi_analysis.png
+complete_trading_analysis.png
+performance_summary.png
